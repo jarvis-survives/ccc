@@ -939,6 +939,10 @@ func listen() error {
 
 			// Handle commands
 			if strings.HasPrefix(text, "/c ") {
+				if !config.AllowShellCommand {
+					sendMessage(config, chatID, threadID, "❌ Shell commands are disabled. Set allow_shell_command=true in config to enable.")
+					continue
+				}
 				cmdStr := strings.TrimPrefix(text, "/c ")
 				output, err := executeCommand(cmdStr)
 				if err != nil {
