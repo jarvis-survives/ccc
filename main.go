@@ -233,6 +233,13 @@ func main() {
 			} else {
 				fmt.Println("otp: disabled (enable with: ccc setup <bot_token>)")
 			}
+			fmt.Printf("allow_shell_command: %v\n", config.AllowShellCommand)
+			fmt.Printf("allow_one_shot: %v\n", config.AllowOneShot)
+			if config.RelayToken != "" {
+				fmt.Println("relay_token: configured")
+			} else {
+				fmt.Println("relay_token: not set")
+			}
 			fmt.Println("\nUsage: ccc config <key> <value>")
 			fmt.Println("  ccc config projects-dir ~/Projects")
 			fmt.Println("  ccc config oauth-token <token>")
@@ -268,6 +275,16 @@ func main() {
 					fmt.Println("enabled")
 				} else {
 					fmt.Println("disabled")
+				}
+			case "allow-shell":
+				fmt.Println(config.AllowShellCommand)
+			case "allow-one-shot":
+				fmt.Println(config.AllowOneShot)
+			case "relay-token":
+				if config.RelayToken != "" {
+					fmt.Println("configured")
+				} else {
+					fmt.Println("not set")
 				}
 			default:
 				fmt.Fprintf(os.Stderr, "Unknown config key: %s\n", key)
@@ -305,6 +322,27 @@ func main() {
 				os.Exit(1)
 			}
 			fmt.Printf("✅ Transcription language set to: %s\n", value)
+		case "allow-shell":
+			config.AllowShellCommand = value == "true"
+			if err := saveConfig(config); err != nil {
+				fmt.Fprintf(os.Stderr, "Error saving config: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Printf("✅ allow_shell_command set to: %v\n", config.AllowShellCommand)
+		case "allow-one-shot":
+			config.AllowOneShot = value == "true"
+			if err := saveConfig(config); err != nil {
+				fmt.Fprintf(os.Stderr, "Error saving config: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Printf("✅ allow_one_shot set to: %v\n", config.AllowOneShot)
+		case "relay-token":
+			config.RelayToken = value
+			if err := saveConfig(config); err != nil {
+				fmt.Fprintf(os.Stderr, "Error saving config: %v\n", err)
+				os.Exit(1)
+			}
+			fmt.Println("✅ Relay token saved")
 		case "otp":
 			fmt.Fprintf(os.Stderr, "Permission mode can only be changed via: ccc setup <bot_token>\n")
 			os.Exit(1)
