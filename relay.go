@@ -84,7 +84,12 @@ func handleSendFile(filePath string) error {
 		"size":     fileSize,
 	})
 	regData := string(regPayload)
-	resp, err := http.Post(relayURL+"/register", "application/json", strings.NewReader(regData))
+	regReq, _ := http.NewRequest("POST", relayURL+"/register", strings.NewReader(regData))
+	regReq.Header.Set("Content-Type", "application/json")
+	if config.RelayToken != "" {
+		regReq.Header.Set("Authorization", "Bearer "+config.RelayToken)
+	}
+	resp, err := http.DefaultClient.Do(regReq)
 	if err != nil {
 		return fmt.Errorf("failed to register with relay: %w", err)
 	}
@@ -92,6 +97,9 @@ func handleSendFile(filePath string) error {
 
 	// Send download link to Telegram (include filename in URL for browser compatibility)
 	downloadURL := fmt.Sprintf("%s/d/%s/%s", relayURL, token, fileName)
+	if config.RelayToken != "" {
+		downloadURL += "?auth=" + config.RelayToken
+	}
 	msg := fmt.Sprintf("📦 %s (%d MB)\n\n🔗 Download:\n%s", fileName, fileSize/(1024*1024), downloadURL)
 
 	fmt.Printf("📤 Sending link to %s...\n", sessionName)
@@ -147,6 +155,10 @@ func streamFileToRelay(relayURL, token, filePath, fileName string, fileSize int6
 				req.Header.Set("Content-Type", "application/octet-stream")
 				req.Header.Set("X-Filename", fileName)
 				req.ContentLength = fileSize
+				// Add relay token if configured
+				if cfg, _ := loadConfig(); cfg != nil && cfg.RelayToken != "" {
+					req.Header.Set("Authorization", "Bearer "+cfg.RelayToken)
+				}
 
 				client := &http.Client{Timeout: 30 * time.Minute}
 				streamResp, err := client.Do(req)
@@ -213,6 +225,17 @@ func runRelayServer(port string) {
 			return
 		}
 
+		// Check relay token
+		config, _ := loadConfig()
+		if config != nil && config.RelayToken != "" {
+			authHeader := r.Header.Get("Authorization")
+			expectedAuth := "Bearer " + config.RelayToken
+			if authHeader != expectedAuth {
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+				return
+			}
+		}
+
 		var data struct {
 			Token    string `json:"token"`
 			Filename string `json:"filename"`
@@ -277,6 +300,17 @@ func runRelayServer(port string) {
 			return
 		}
 
+		// Check relay token
+		config, _ := loadConfig()
+		if config != nil && config.RelayToken != "" {
+			authHeader := r.Header.Get("Authorization")
+			expectedAuth := "Bearer " + config.RelayToken
+			if authHeader != expectedAuth {
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+				return
+			}
+		}
+
 		token := strings.TrimPrefix(r.URL.Path, "/stream/")
 		relayTransfers.RLock()
 		t, exists := relayTransfers.transfers[token]
@@ -332,6 +366,16 @@ func runRelayServer(port string) {
 			fmt.Printf("🚫 Ignored HEAD request\n")
 			w.WriteHeader(http.StatusOK)
 			return
+		}
+
+		// Check relay token for downloads via query param
+		config, _ := loadConfig()
+		if config != nil && config.RelayToken != "" {
+			authParam := r.URL.Query().Get("auth")
+			if authParam != config.RelayToken {
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+				return
+			}
 		}
 
 		// URL format: /d/{token}/{filename} - extract just the token
