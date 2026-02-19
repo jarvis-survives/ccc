@@ -20,6 +20,36 @@ import (
 	"github.com/charmbracelet/huh"
 )
 
+var (
+	rateLimitMu   sync.Mutex
+	commandCounts = make(map[string][]time.Time)
+	rateLimit     = 10 // max commands per minute
+)
+
+func isRateLimited(command string) bool {
+	rateLimitMu.Lock()
+	defer rateLimitMu.Unlock()
+
+	now := time.Now()
+	cutoff := now.Add(-1 * time.Minute)
+
+	// Clean old entries
+	var recent []time.Time
+	for _, t := range commandCounts[command] {
+		if t.After(cutoff) {
+			recent = append(recent, t)
+		}
+	}
+
+	if len(recent) >= rateLimit {
+		commandCounts[command] = recent
+		return true
+	}
+
+	commandCounts[command] = append(recent, now)
+	return false
+}
+
 var authInProgress sync.Mutex
 var authWaitingCode bool
 var otpAttempts = make(map[string]int) // session -> failed attempts
@@ -943,6 +973,10 @@ func listen() error {
 					sendMessage(config, chatID, threadID, "❌ Shell commands are disabled. Set allow_shell_command=true in config to enable.")
 					continue
 				}
+				if isRateLimited("/c") {
+					sendMessage(config, chatID, threadID, "⚠️ Rate limited. Please wait a moment.")
+					continue
+				}
 				cmdStr := strings.TrimPrefix(text, "/c ")
 				output, err := executeCommand(cmdStr)
 				if err != nil {
@@ -953,6 +987,10 @@ func listen() error {
 			}
 
 			if text == "/update" {
+				if isRateLimited("/update") {
+					sendMessage(config, chatID, threadID, "⚠️ Rate limited. Please wait a moment.")
+					continue
+				}
 				updateCCC(config, chatID, threadID, offset)
 				continue
 			}
@@ -1099,6 +1137,10 @@ func listen() error {
 
 			// /new command - create/restart session
 			if strings.HasPrefix(text, "/new") && isGroup {
+				if isRateLimited("/new") {
+					sendMessage(config, chatID, threadID, "⚠️ Rate limited. Please wait a moment.")
+					continue
+				}
 				config, _ = loadConfig()
 				arg := strings.TrimSpace(strings.TrimPrefix(text, "/new"))
 
@@ -1201,6 +1243,14 @@ func listen() error {
 
 			// Private chat: run one-shot Claude
 			if !isGroup {
+				if !config.AllowOneShot {
+					sendMessage(config, chatID, threadID, "❌ One-shot Claude is disabled. Set allow_one_shot=true in config to enable.")
+					continue
+				}
+				if isRateLimited("one-shot") {
+					sendMessage(config, chatID, threadID, "⚠️ Rate limited. Please wait a moment.")
+					continue
+				}
 				sendMessage(config, chatID, threadID, "🤖 Running Claude...")
 
 				prompt := text
