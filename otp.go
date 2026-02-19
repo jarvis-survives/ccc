@@ -18,7 +18,7 @@ var otpRequestPrefix string
 var otpResponsePrefix string
 var otpGrantPrefix string
 
-const otpGrantDuration = 5 * time.Minute
+const otpGrantDuration = 60 * time.Second
 const otpPermissionTimeout = 5 * time.Minute
 
 func init() {
