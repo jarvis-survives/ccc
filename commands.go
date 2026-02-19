@@ -199,7 +199,13 @@ func runClaude(prompt string) (string, error) {
 	if claudePath == "" {
 		return "Error: claude binary not found", fmt.Errorf("claude not found")
 	}
-	cmd := exec.CommandContext(ctx, claudePath, "-p", prompt)
+	// Only skip permissions when OTP is enabled (user authenticates via 2FA)
+	var args []string
+	if cfg, _ := loadConfig(); cfg != nil && isOTPEnabled(cfg) {
+		args = append(args, "--dangerously-skip-permissions")
+	}
+	args = append(args, "-p", prompt)
+	cmd := exec.CommandContext(ctx, claudePath, args...)
 	cmd.Dir = workDir
 
 	var stdout, stderr bytes.Buffer
