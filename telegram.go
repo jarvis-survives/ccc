@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -83,6 +84,29 @@ func updateCCC(config *Config, chatID, threadID int64, offset int) {
 		os.Remove(tmpPath)
 		sendMessage(config, chatID, threadID, fmt.Sprintf("❌ Downloaded file too small (%d bytes), aborting", written))
 		return
+	}
+
+	// Download and verify SHA256 checksum
+	checksumURL := fmt.Sprintf("https://github.com/kidandcat/ccc/releases/latest/download/%s.sha256", binaryName)
+	checksumResp, checksumErr := http.Get(checksumURL)
+	if checksumErr == nil && checksumResp.StatusCode == 200 {
+		checksumBody, _ := io.ReadAll(io.LimitReader(checksumResp.Body, 256))
+		checksumResp.Body.Close()
+		expectedHash := strings.Fields(string(checksumBody))[0]
+
+		fileData, _ := os.ReadFile(tmpPath)
+		actualHash := fmt.Sprintf("%x", sha256.Sum256(fileData))
+		if actualHash != expectedHash {
+			os.Remove(tmpPath)
+			sendMessage(config, chatID, threadID, fmt.Sprintf("❌ Checksum mismatch! Expected %s, got %s", expectedHash[:16], actualHash[:16]))
+			return
+		}
+		sendMessage(config, chatID, threadID, "✅ Checksum verified")
+	} else {
+		if checksumResp != nil {
+			checksumResp.Body.Close()
+		}
+		sendMessage(config, chatID, threadID, "⚠️ No checksum file found, skipping verification")
 	}
 
 	if err := os.Chmod(tmpPath, 0755); err != nil {
