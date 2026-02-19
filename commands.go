@@ -169,7 +169,7 @@ func runClaude(prompt string) (string, error) {
 	if claudePath == "" {
 		return "Error: claude binary not found", fmt.Errorf("claude not found")
 	}
-	cmd := exec.CommandContext(ctx, claudePath, "--dangerously-skip-permissions", "-p", prompt)
+	cmd := exec.CommandContext(ctx, claudePath, "-p", prompt)
 	cmd.Dir = workDir
 
 	var stdout, stderr bytes.Buffer
