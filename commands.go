@@ -644,6 +644,21 @@ func doctor() {
 	// Check transcription support
 	doctorCheckWhisper()
 
+	// Security checks
+	fmt.Print("shell commands.... ")
+	if config != nil && config.AllowShellCommand {
+		fmt.Println("⚠️  enabled (consider disabling if not needed)")
+	} else {
+		fmt.Println("✅ disabled")
+	}
+
+	fmt.Print("relay auth........ ")
+	if config != nil && config.RelayToken != "" {
+		fmt.Println("✅ configured")
+	} else {
+		fmt.Println("⚠️  no relay token (set with: ccc config relay-token <token>)")
+	}
+
 	// Check OAuth token
 	fmt.Print("oauth token....... ")
 	if config != nil && config.OAuthToken != "" {
