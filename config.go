@@ -99,6 +99,11 @@ func loadConfig() (*Config, error) {
 		config.Sessions = make(map[string]*SessionInfo)
 	}
 
+	// Default AllowOneShot to true for backwards compatibility
+	if _, hasField := rawConfig["allow_one_shot"]; !hasField {
+		config.AllowOneShot = true
+	}
+
 	return &config, nil
 }
 

@@ -28,6 +28,9 @@ type Config struct {
 	Away             bool                    `json:"away"`
 	OAuthToken       string                  `json:"oauth_token,omitempty"`
 	OTPSecret        string                  `json:"otp_secret,omitempty"`        // TOTP secret for safe mode
+	AllowShellCommand bool                   `json:"allow_shell_command,omitempty"` // Enable /c command (default: false)
+	AllowOneShot      bool                   `json:"allow_one_shot,omitempty"`      // Enable one-shot Claude in private chat (default: true for backwards compat)
+	RelayToken        string                 `json:"relay_token,omitempty"`         // Auth token for relay server
 }
 
 // TelegramMessage represents a Telegram message
