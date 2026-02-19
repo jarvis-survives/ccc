@@ -13,12 +13,20 @@ import (
 	"github.com/pquerna/otp/totp"
 )
 
-// OTP permission request/response files live in /tmp
-const otpRequestPrefix = "/tmp/ccc-otp-request-"
-const otpResponsePrefix = "/tmp/ccc-otp-response-"
-const otpGrantPrefix = "/tmp/ccc-otp-grant-"
+// OTP permission request/response files live in ~/.ccc/
+var otpRequestPrefix string
+var otpResponsePrefix string
+var otpGrantPrefix string
+
 const otpGrantDuration = 5 * time.Minute
 const otpPermissionTimeout = 5 * time.Minute
+
+func init() {
+	dir := getCCCDir()
+	otpRequestPrefix = filepath.Join(dir, "otp-request-")
+	otpResponsePrefix = filepath.Join(dir, "otp-response-")
+	otpGrantPrefix = filepath.Join(dir, "otp-grant-")
+}
 
 // OTPPermissionRequest is written by the hook to request OTP approval
 type OTPPermissionRequest struct {

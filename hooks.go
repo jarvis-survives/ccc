@@ -14,7 +14,7 @@ import (
 // telegramActiveFlag returns the path of the flag file that indicates
 // a Telegram message is being processed by a tmux session.
 func telegramActiveFlag(tmuxName string) string {
-	return "/tmp/ccc-telegram-active-" + tmuxName
+	return filepath.Join(getCCCDir(), "telegram-active-"+tmuxName)
 }
 
 // readHookStdin reads stdin JSON with a timeout
@@ -657,7 +657,8 @@ func truncate(s string, n int) string {
 
 // hookLog writes debug log entries
 func hookLog(format string, args ...interface{}) {
-	f, err := os.OpenFile("/tmp/ccc-hook-debug.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
+	logPath := filepath.Join(getCCCDir(), "hook-debug.log")
+	f, err := os.OpenFile(logPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
 		return
 	}

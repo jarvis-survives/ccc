@@ -7,6 +7,14 @@ import (
 	"strings"
 )
 
+// getCCCDir returns the path to the ~/.ccc/ directory, creating it if needed
+func getCCCDir() string {
+	home, _ := os.UserHomeDir()
+	dir := filepath.Join(home, ".ccc")
+	os.MkdirAll(dir, 0700)
+	return dir
+}
+
 func getConfigPath() string {
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".ccc.json")
